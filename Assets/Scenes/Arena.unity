@@ -1770,7 +1770,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: eb1f942f1bcb8451fa212b15b47cf311, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::HoverRobot
-  testTarget: {fileID: 0}
+  testTarget: {fileID: 1577005120}
   <Energy>k__BackingField: 100
 --- !u!1660057539 &9223372036854775807
 SceneRoots:

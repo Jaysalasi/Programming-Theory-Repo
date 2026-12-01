@@ -22,6 +22,6 @@ public class MedicRobot : RescueRobot
     {
         survivor.Heal(30f);
         survivor.AddRescueProgress(10f);
-        Debug.Log(RobotType + ": treated " + survivor.name + ", health: " + survivor.Health + ", progress: " + survivor.RescueProgress + ", energy: " + Energy);
+        Say(RobotType + ": treated " + survivor.name + ", health: " + survivor.Health + ", progress: " + survivor.RescueProgress + ", energy: " + Energy);
     }
 }

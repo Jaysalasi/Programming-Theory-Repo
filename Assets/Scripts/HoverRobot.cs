@@ -22,7 +22,7 @@ public class HoverRobot : RescueRobot
     protected override void PerformRescue(Survivor survivor)
     {
         survivor.AddRescueProgress(25f);
-        Debug.Log(RobotType + ": winched up " + survivor.name + ": progress = " + survivor.RescueProgress + ", energy: " + Energy);
+        Say(RobotType + ": winched up " + survivor.name + ": progress = " + survivor.RescueProgress + ", energy: " + Energy);
         
     }
 }
