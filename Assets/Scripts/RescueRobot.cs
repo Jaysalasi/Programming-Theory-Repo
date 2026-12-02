@@ -3,6 +3,7 @@ using UnityEngine;
 public abstract class RescueRobot : MonoBehaviour
 {
     private const float InteractRange = 1.8f;
+    private const float ActionCooldownSeconds = 0.4f;
 
     // for test menu. test purposes only
     [SerializeField] private Survivor testTarget;
@@ -11,11 +12,15 @@ public abstract class RescueRobot : MonoBehaviour
     [field: SerializeField] public float Energy {get; private set; }
     public float MaxEnergy { get; private set; }
     public Survivor Target { get; private set; }
+    public string StatusMessage { get; private set; }
     
     // 
     public bool IsOutOfEnergy => Energy < 1f;
 
     private bool isMoving;
+
+    private float nextActionTime;
+
 
     // ABSTRACTION
     public abstract string RobotType { get; }
@@ -42,24 +47,24 @@ public abstract class RescueRobot : MonoBehaviour
     {
         if (survivor == null)
         {
-            Debug.Log(RobotType + ": no survivor given");
+            Say(RobotType + ": no survivor given");
             return;
         }
 
         if (survivor.IsRescued || survivor.IsLost)
         {
-            Debug.Log(RobotType + ": that survivor cannot be helped");
+            Say(RobotType + ": that survivor cannot be helped");
             return;
         }
 
         if (IsOutOfEnergy)
         {
-            Debug.Log(RobotType + ": out of energy");
+            Say(RobotType + ": out of energy");
         }
 
         Target = survivor;
         isMoving = true;
-        Debug.Log(RobotType + ": mobing to " + survivor.name);
+        Say(RobotType + ": mobing to " + survivor.name);
     }
 
 
@@ -67,13 +72,13 @@ public abstract class RescueRobot : MonoBehaviour
     {
         if (Target == null)
         {
-            Debug.Log(RobotType + ": no target, move first");
+            Say(RobotType + ": no target, move first");
             return;
         }
 
         if (Target.IsRescued || Target.IsLost)
         {
-            Debug.Log(RobotType + ": nothing more to do here, done");
+            Say(RobotType + ": nothing more to do here, done");
             return;
         }
 
@@ -82,16 +87,17 @@ public abstract class RescueRobot : MonoBehaviour
 
         if (offset.magnitude > InteractRange)
         {
-            Debug.Log(RobotType + ": too far to rescue");
+            Say(RobotType + ": too far to rescue");
             return;
         }
 
         if (!TrySpendEnergy(RescueEnergyCost))
         {
-            Debug.Log(RobotType + ": not enough energy");
+            Say(RobotType + ": not enough energy");
             return;
         }
 
+        nextActionTime = Time.time + ActionCooldownSeconds;
         PerformRescue(Target);
     }
 
@@ -123,7 +129,7 @@ public abstract class RescueRobot : MonoBehaviour
         if (toTarget.magnitude <= InteractRange)
         {
             isMoving = false;
-            Debug.Log(RobotType + ": arrived. Energy left: " + Energy);
+            Say(RobotType + ": arrived. Energy left: " + Energy);
             return;
         }
 
@@ -134,18 +140,24 @@ public abstract class RescueRobot : MonoBehaviour
         if (!CanEnter(next))
         {
             isMoving = false;
-            Debug.Log(RobotType + ": blocked at X: " + transform.position.x);
+            Say(RobotType + ": blocked at X: " + transform.position.x);
             return;
         }
 
         if (!TrySpendEnergy(step * EnergyPerMeter))
         {
             isMoving = false;
-            Debug.Log(RobotType + ": out of energy");
+            Say(RobotType + ": out of energy");
             return;
         }
 
         transform.position = next;
+    }
+
+    protected void Say(string message)
+    {
+        StatusMessage = message;
+        Debug.Log(message);
     }
 
 
@@ -156,14 +168,14 @@ public abstract class RescueRobot : MonoBehaviour
     protected void TextRescue() { Rescue(); }
 
     [ContextMenu("Test: spend 30")]
-    protected void TestSpend30() { Debug.Log("TrySpend30 returned" + TrySpendEnergy(30f) + " | Energy now: " + Energy); }
+    protected void TestSpend30() { Say("TrySpend30 returned" + TrySpendEnergy(30f) + " | Energy now: " + Energy); }
 
     [ContextMenu("Test: Spend 1000")]
-    protected void TestSpend1000() { Debug.Log("TrySpend1000 returned" + TrySpendEnergy(1000f) + " | energy now: " + Energy); }
+    protected void TestSpend1000() { Say("TrySpend1000 returned" + TrySpendEnergy(1000f) + " | energy now: " + Energy); }
 
     [ContextMenu("Test: Spend -10")]
-    protected void TestSpendMinus10() { Debug.Log("TrySpendMinus10 returned" + TrySpendEnergy(-10f) + " | energy now: " + Energy); }
+    protected void TestSpendMinus10() { Say("TrySpendMinus10 returned" + TrySpendEnergy(-10f) + " | energy now: " + Energy); }
 
     [ContextMenu("Test: Recharge +50")]
-    protected void TestRecharge() { Recharge(50f); Debug.Log("Recharge returned | energy now: " + Energy);}
+    protected void TestRecharge() { Recharge(50f); Say("Recharge returned | energy now: " + Energy);}
 }

@@ -20,7 +20,7 @@ public class WheeledRobot : RescueRobot
     protected override void PerformRescue(Survivor survivor)
     {
         survivor.AddRescueProgress(20f);
-        Debug.Log(RobotType + " rescued " + survivor.name + ": progress " + survivor.RescueProgress + ", energy: " + Energy);
+        Say(RobotType + " rescued " + survivor.name + ": progress " + survivor.RescueProgress + ", energy: " + Energy);
     }
 
 }
