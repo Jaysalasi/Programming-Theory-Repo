@@ -3,6 +3,7 @@ using UnityEngine;
 public abstract class RescueRobot : MonoBehaviour
 {
     private const float InteractRange = 1.8f;
+    private const float ActionCooldownSeconds = 0.4f;
 
     // for test menu. test purposes only
     [SerializeField] private Survivor testTarget;
@@ -12,10 +13,14 @@ public abstract class RescueRobot : MonoBehaviour
     public float MaxEnergy { get; private set; }
     public Survivor Target { get; private set; }
     public string StatusMessage { get; private set; }
+    
     // 
     public bool IsOutOfEnergy => Energy < 1f;
 
     private bool isMoving;
+
+    private float nextActionTime;
+
 
     // ABSTRACTION
     public abstract string RobotType { get; }
@@ -92,6 +97,7 @@ public abstract class RescueRobot : MonoBehaviour
             return;
         }
 
+        nextActionTime = Time.time + ActionCooldownSeconds;
         PerformRescue(Target);
     }
 

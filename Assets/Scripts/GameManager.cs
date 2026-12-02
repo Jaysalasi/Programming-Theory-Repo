@@ -1,5 +1,11 @@
+using UnityEngine.SceneManagement;
 using System.Collections.Generic;
 using UnityEngine;
+
+#if UNITY_EDITOR
+using UnityEditor;
+#endif
+
 
 public class GameManager : MonoBehaviour
 {
@@ -9,6 +15,52 @@ public class GameManager : MonoBehaviour
 
     private int selectedRobot;
     private int selectedSurvivor;
+
+    private GUIStyle centeredLabel;
+
+    private enum GameState { Playing, Won, Lost }
+    private GameState state = GameState.Playing;
+    private string endMessage = "";
+
+    private void Update()
+    {
+        if (state != GameState.Playing || survivors.Count == 0) return;
+
+        // Rule 1: every survivor must be saved. Lose 1 and mission fails.
+        bool allRescued = true;
+        
+        foreach (Survivor s in survivors)
+        {
+            if (s.IsLost)
+            {
+                state = GameState.Lost;
+                endMessage = s.name + " didn't make it";
+                return;
+            }
+            if (!s.IsRescued) allRescued = false;
+        }
+
+        if (allRescued)
+        {
+            state = GameState.Won;
+            endMessage = "All survivors rescued";
+            return;
+        }
+
+        // Rule 2: if any robot is out of energy, nobody can finish the job.
+        bool allDrained = true;
+
+        foreach (RescueRobot r in robots)
+        {
+            if (!r.IsOutOfEnergy) allDrained = false;
+        }
+        
+        if (allDrained)
+        {
+            state = GameState.Lost;
+            endMessage = "All robots ran out of energy";
+        }
+    }
 
     private void OnGUI()
     {
@@ -24,8 +76,18 @@ public class GameManager : MonoBehaviour
         GUI.skin.button.fontSize = 14;
         GUI.skin.box.fontSize = 15;
 
+        if (centeredLabel == null)
+        {
+            centeredLabel = new GUIStyle(GUI.skin.label) {  alignment = TextAnchor.MiddleCenter, wordWrap = false, 
+            // fontSIze = 13 
+            };
+        }
+
         DrawControlPanel();
         DrawStatusPanel(virtualWidth);
+        DrawWorldLabels(scale);
+
+        if (state != GameState.Playing) DrawEndScreen(virtualWidth);
 
     }
 
@@ -75,6 +137,7 @@ public class GameManager : MonoBehaviour
             GUI.Label(new Rect(20, y, 310, 22), "3. Give a task");
             y += 24f;
 
+            GUI.enabled = state == GameState.Playing;
             // Same two calls for ANY robot type. Each robot answers in its way;
             if (GUI.Button(new Rect(20, y, 310, 36), "Move to survivor"))
             {
@@ -89,6 +152,7 @@ public class GameManager : MonoBehaviour
             }
 
             y += 46f;
+            GUI.enabled = true;
 
             GUI.Label(new Rect(20, y, 310, 70), robot.StatusMessage);
 
@@ -125,6 +189,28 @@ public class GameManager : MonoBehaviour
         }
     }
 
+    private void DrawWorldLabels(float scale)
+    {
+        Camera cam = Camera.main;
+        if (cam == null) return;
+
+        for (int i = 0; i < robots.Count; i++)
+        {
+            Vector3 sp = cam.WorldToScreenPoint(robots[i].transform.position + Vector3.up * 1.3f);
+            if (sp.z < 0f) continue; // behind the camera
+            string text = (i == selectedRobot ? "> " : "") + robots[i].RobotType;
+            GUI.Label(new Rect(sp.x / scale - 80f, (Screen.height - sp.y) / scale - 10f, 160, 20), text, centeredLabel);
+        }
+
+        foreach (Survivor s in survivors)
+        {
+            Vector3 sp = cam.WorldToScreenPoint(s.transform.position + Vector3.up * 1.2f);
+            if (sp.z < 0f) continue;
+            GUI.Label(new Rect(sp.x / scale - 89f, (Screen.height - sp.y) / scale - 10f, 160, 20), s.name, centeredLabel);
+        }
+    }
+
+
     private static void DrawBar(Rect rect, float fill, Color color)
     {
         Color old = GUI.color;
@@ -133,6 +219,28 @@ public class GameManager : MonoBehaviour
         GUI.color = color;
         GUI.DrawTexture( new Rect(rect.x + 2, rect.y + 2, (rect.width - 4) * Mathf.Clamp01(fill), rect.height - 4), Texture2D.whiteTexture);
         GUI.color = old;
+    }
+
+    private void DrawEndScreen(float virtualWidth)
+    {
+        Rect box = new Rect(virtualWidth / 2f - 200f, 200f, 400, 170f);
+        GUI.Box(box, state == GameState.Won ? "Mission Complete" : "Mission Failed");
+        GUI.Label(new Rect(box.x + 20, box.y + 45, 360, 50), endMessage);
+
+        if (GUI.Button(new Rect(box.x + 100, box.y + 105, 200, 40), "Play again"))
+        {
+            SceneManager.LoadScene(SceneManager.GetActiveScene().buildIndex);
+        }
+    }
+
+
+    public void ExitGame()
+    {
+        #if UNITY_EDITOR
+            EditorApplication.ExitPlaymode();
+        #else
+            Application.Quit();
+        #endif
     }
 
 }
